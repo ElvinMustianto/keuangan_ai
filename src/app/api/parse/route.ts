@@ -23,16 +23,16 @@ export async function POST(req: Request) {
     console.log("pesan:", pesan, "| pengirim:", pengirim);
 
     const key = dedupeKey(pesan, pengirim);
-    const now = Date.now();
+    const timestamp = Date.now();
     const lastSeen = recentWebhooks.get(key);
-    if (lastSeen && now - lastSeen < 30000) {
+    if (lastSeen && timestamp - lastSeen < 30000) {
       console.log("Duplicate webhook ignored:", key);
       return NextResponse.json({ message: "Duplicate ignored" });
     }
-    recentWebhooks.set(key, now);
+    recentWebhooks.set(key, timestamp);
 
     for (const [k, t] of recentWebhooks) {
-      if (now - t > 60000) recentWebhooks.delete(k);
+      if (timestamp - t > 60000) recentWebhooks.delete(k);
     }
 
     if (!pesan || !pengirim) {
