@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  allowedDevOrigins: [
+    "https://mpeg-draws-producers-collection.trycloudflare.com",
+  ],
 };
 
 export default nextConfig;
