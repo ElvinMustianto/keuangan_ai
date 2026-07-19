@@ -3,6 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { parseTransactionWithAI } from "@/services/gemini";
 import { sendWhatsAppMessage } from "@/services/fonnte";
 
+const recentWebhooks = new Map<string, number>();
+
+function dedupeKey(pesan: string, pengirim: string): string {
+  return `${pengirim}:${pesan.trim().toLowerCase()}`;
+}
+
 export async function GET() {
   return NextResponse.json({ status: "ok", message: "Parse transaction webhook is running" });
 }
@@ -15,6 +21,19 @@ export async function POST(req: Request) {
     const pesan = body.pesan || body.message || body.text || "";
     const pengirim = body.pengirim || body.sender || body.from || "";
     console.log("pesan:", pesan, "| pengirim:", pengirim);
+
+    const key = dedupeKey(pesan, pengirim);
+    const now = Date.now();
+    const lastSeen = recentWebhooks.get(key);
+    if (lastSeen && now - lastSeen < 30000) {
+      console.log("Duplicate webhook ignored:", key);
+      return NextResponse.json({ message: "Duplicate ignored" });
+    }
+    recentWebhooks.set(key, now);
+
+    for (const [k, t] of recentWebhooks) {
+      if (now - t > 60000) recentWebhooks.delete(k);
+    }
 
     if (!pesan || !pengirim) {
       return NextResponse.json(
